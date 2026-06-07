@@ -111,16 +111,43 @@ def generate_pdf_report(red_total, blue_total, w_clean, w_aggr, w_defense, w_gen
     import os
     pdf = FPDF()
     pdf.add_page()
-    # Add Korean fonts - look in project folder first (for cloud), then Windows system fonts
+    
+    # Korean font priority:
+    # 1. Project folder (uploaded to GitHub)
+    # 2. Linux system (Streamlit Cloud: fonts-nanum installed via packages.txt)
+    # 3. Windows system fonts
     _base = os.path.dirname(os.path.abspath(__file__))
-    font_regular = os.path.join(_base, "malgun.ttf")
-    font_bold = os.path.join(_base, "malgunbd.ttf")
-    if not os.path.exists(font_regular):
-        font_regular = "C:\\Windows\\Fonts\\malgun.ttf"
-    if not os.path.exists(font_bold):
-        font_bold = "C:\\Windows\\Fonts\\malgunbd.ttf"
-    pdf.add_font("Malgun", "", font_regular)
-    pdf.add_font("MalgunB", "", font_bold)
+    
+    # Regular font
+    candidates_regular = [
+        os.path.join(_base, "malgun.ttf"),
+        "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+        "/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf",
+        "C:\\Windows\\Fonts\\malgun.ttf",
+    ]
+    font_regular = next((f for f in candidates_regular if os.path.exists(f)), None)
+    
+    # Bold font
+    candidates_bold = [
+        os.path.join(_base, "malgunbd.ttf"),
+        "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf",
+        "/usr/share/fonts/truetype/nanum/NanumBarunGothicBold.ttf",
+        "C:\\Windows\\Fonts\\malgunbd.ttf",
+    ]
+    font_bold = next((f for f in candidates_bold if os.path.exists(f)), None)
+    
+    if font_regular is None or font_bold is None:
+        # Last resort: generate a plain ASCII-only report without Korean font
+        font_regular = font_bold = None
+    
+    if font_regular and font_bold:
+        pdf.add_font("Malgun", "", font_regular)
+        pdf.add_font("MalgunB", "", font_bold)
+    else:
+        # Fallback: use built-in Latin font (Korean characters will be omitted)
+        pdf.add_font("Malgun", "", font_regular or "helvetica")
+        pdf.add_font("MalgunB", "", font_bold or "helvetica")
+
     
     # Document Header
     pdf.set_font("MalgunB", "", 16)
